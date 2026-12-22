@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  bcrypt: false
+  esbuild: false
+permissions:
+  "@prisma/engines":
+    build: false
+  prisma:
+    build: false
+    skills: false

@@ -1,0 +1,52 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+@source "../../packages/ui/src";
+
+:root {
+  --font-jetbrains-mono: "JetBrains Mono", monospace;
+  --font-courier-new: "Courier New", Courier, monospace;
+  font-family: var(--font-jetbrains-mono), Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #27314c;
+  background: #f6f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-jetbrains-mono {
+  font-family: var(--font-jetbrains-mono);
+}
+
+.font-courier-new {
+  font-family: var(--font-courier-new);
+}
+
+.face-scan-line {
+  animation: face-scan 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes face-scan {
+  from {
+    top: 8%;
+  }
+  to {
+    top: 92%;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}

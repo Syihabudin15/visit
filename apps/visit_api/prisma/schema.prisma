@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum EDataRole {
+  all
+  partner
+  payoffice
+  regional
+  branch
+  user
+}
+
+enum EAccess {
+  read
+  write
+  update
+  delete
+  detail
+  export
+  import
+}
+
+enum EVisitStatus {
+  pending
+  proses
+  selesai
+  batal
+}
+
+enum EAttendanceType {
+  in
+  leave
+}
+
+model PayOffice {
+  id      String  @id @default(uuid())
+  name    String
+  code    String  @unique
+  desc    String?
+  icon    String?
+  address String?
+  phone   String?
+  email   String?
+  pic     String?
+  files   Json    @default("[]")
+
+  status     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  @@index([status, code, name])
+  @@map("payoffices")
+}
+
+model Partner {
+  id      String  @id @default(uuid())
+  name    String
+  code    String
+  desc    String?
+  icon    String?
+  address String?
+  phone   String?
+  email   String?
+  pic     String?
+  files   Json    @default("[]")
+  origin  String?
+  apikey  String?
+  absence Boolean @default(false)
+
+  status     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  PartnerAbsences PartnerAbsence?
+  DetailUsers     DetailUser[]
+  Roles           Role[]
+  Branches        Branch[]
+  Regionals       Regional[]
+
+  @@index([status, code, name])
+  @@map("partners")
+}
+
+model PartnerAbsence {
+  id          String @id @default(uuid())
+  shift_start Float  @default(0)
+  shift_end   Float  @default(0)
+  tolerance   Int    @default(0)
+
+  Partner   Partner @relation(fields: [partnerId], references: [id])
+  partnerId String  @unique
+}
+
+model Regional {
+  id   String @id @default(uuid())
+  name String
+
+  status     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  Branches   Branch[]
+  Partner    Partner? @relation(fields: [partnerId], references: [id])
+  partnerId  String?
+
+  @@index([status, name])
+  @@map("regionals")
+}
+
+model Branch {
+  id   String @id @default(uuid())
+  name String
+
+  status     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  Regional    Regional     @relation(fields: [regionalId], references: [id])
+  Partner     Partner?     @relation(fields: [partnerId], references: [id])
+  DetailUsers DetailUser[]
+  regionalId  String
+  partnerId   String?
+
+  @@index([status, regionalId, name])
+  @@index([status, name])
+  @@map("branchs")
+}
+
+model Role {
+  id        String    @id @default(uuid())
+  data      EDataRole @default(user)
+  name      String
+  desc      String?
+  auth_face Boolean   @default(false)
+
+  status          Boolean          @default(true)
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @default(now())
+  RolePermissions RolePermission[]
+  DetailUsers     DetailUser[]
+  Partner         Partner?         @relation(fields: [partnerId], references: [id])
+  partnerId       String?
+
+  @@index([status, data, name])
+  @@index([status, name])
+  @@map("roles")
+}
+
+model RolePermission {
+  id     String  @id @default(uuid())
+  path   String
+  label  String
+  model  String
+  access EAccess
+
+  Role   Role   @relation(fields: [roleId], references: [id])
+  roleId String
+
+  @@index([roleId, path, model])
+  @@index([roleId, model, path])
+  @@map("role_permissions")
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  phone    String @unique
+  password String
+  fullname String
+
+  status      Boolean     @default(true)
+  created_at  DateTime    @default(now())
+  updated_at  DateTime    @default(now())
+  DetailUsers DetailUser?
+
+  @@index([status, email, phone, fullname])
+  @@map("users")
+}
+
+model DetailUser {
+  id       String  @id @default(uuid())
+  salary   Decimal @default(0)
+  nik      String?
+  position String?
+  image    String?
+  vector   Json    @default("[]")
+
+  User            User            @relation(fields: [userId], references: [id])
+  Role            Role            @relation(fields: [roleId], references: [id])
+  Partner         Partner?        @relation(fields: [partnerId], references: [id])
+  Branch          Branch          @relation(fields: [branchId], references: [id])
+  roleId          String
+  userId          String          @unique
+  partnerId       String?
+  branchId        String
+  Visits          Visit[]
+  Attendances     Attendance[]
+
+  @@index([userId, roleId, branchId, partnerId])
+  @@index([userId, roleId, partnerId, branchId])
+  @@map("detail_users")
+}
+
+model Attendance {
+  id   String   @id @default(uuid())
+  date DateTime
+
+  DetailUser   DetailUser         @relation(fields: [detailUserId], references: [id])
+  Details      AttendanceDetail[]
+  detailUserId String
+  created_at   DateTime           @default(now())
+  updated_at   DateTime           @default(now())
+
+  @@unique([detailUserId, date])
+  @@index([date])
+  @@index([detailUserId, date])
+  @@map("attendances")
+}
+
+model AttendanceDetail {
+  id           String          @id @default(uuid())
+  type         EAttendanceType
+  time         DateTime
+  geo          String?
+  address_name String?         @db.Text
+  desc         String?         @db.Text
+  file         String?
+  files        Json            @default("[]")
+
+  Attendance   Attendance @relation(fields: [attendanceId], references: [id])
+  attendanceId String
+
+  @@index([attendanceId, type])
+  @@index([time])
+  @@map("attendance_details")
+}
+
+model Visit {
+  id           String       @id @default(uuid())
+  date         DateTime
+  desc         String?      @db.Text
+  status       EVisitStatus @default(pending)
+  province     String?
+  city         String?
+  district     String?
+  ward         String?
+  address_name String?      @db.Text
+  geo          String?
+  file         String?
+  files        Json         @default("[]")
+
+  DetailUser   DetailUser @relation(fields: [detailUserId], references: [id])
+  detailUserId String
+  created_at   DateTime   @default(now())
+  updated_at   DateTime   @default(now())
+
+  @@index([date])
+  @@index([detailUserId, date])
+  @@index([status])
+  @@map("visits")
+}
